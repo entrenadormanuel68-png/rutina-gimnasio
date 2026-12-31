@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1f4e8c">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="claude:search" content="Checklist semanal de gimnasio de lunes a viernes: muestra la sesión del día (Push, Pull, Piernas o Torso) con calentamiento, ejercicios, elíptica final y estiramientos, permite marcar cada paso hecho y anotar los kilos de cada serie. Incluye cronómetro de descanso entre series, tiempo por ejercicio y por sesión, cuentas atrás para calentar, elíptica y estirar, y copia el resumen con los tiempos. Recuerda los kilos y los tiempos de la última vez. Colores azul, verde, naranja y morado según el día. Parecido a un registro de entrenamiento o workout log.">
+<meta name="claude:search" content="Checklist semanal de gimnasio de lunes a viernes, con dos semanas (A y B) que alternan: muestra la sesión del día (Push, Pull, Piernas o Torso) con calentamiento, ejercicios, elíptica final y estiramientos, permite marcar cada paso hecho y anotar los kilos de cada serie. Incluye cronómetro de descanso entre series, tiempo por ejercicio y por sesión, cuentas atrás para calentar, elíptica y estirar, y copia el resumen con los tiempos. Recuerda los kilos y los tiempos de la última vez. Colores azul, verde, naranja y morado según el día. Parecido a un registro de entrenamiento o workout log.">
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--ink:#14202e;--soft:#5b6779;--line:#dde3ec;--acc:#1f4e8c;--accbg:#dbe8f8;--onacc:#fff}
 body.green{--acc:#0f6b45;--accbg:#d8efe2}
@@ -44,6 +44,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-ap
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
 .cnt{font-size:14px;color:var(--soft);margin-bottom:12px}
 </style>
+<div class="sess" style="margin:0 0 10px"><span id="wkl"></span><span class="chips" id="wkchips"></span></div>
 <div class="tabs" id="tabs"></div>
 <div class="head"><h1 id="title"></h1><p id="focus"></p></div>
 <div class="sess"><span id="sl"></span><span class="chips" id="rchips"></span></div>
@@ -106,17 +107,25 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-ap
 <div id="dock"></div>
 <div id="ov"><div class="bar2"><span id="ovt"></span><button id="ovx">Cerrar</button></div><div class="sc"><img id="ovi" alt="Tarjeta de ejercicios"></div></div>
 <script>
-const DAYS={
+const WA={
 1:{n:"Lunes",s:"L",t:"Push A",f:"Pecho, hombro, tríceps · ≈75-80 min",c:"blue",st:"Pecho en puerta, hombro cruzado, tríceps nuca, cuello lateral (30 s/lado), postura del niño 45 s",ex:[["Press de banca","4x10"],["Press inclinado (mancuernas)","3x10-12"],["Press militar (máquina)","3x10"],["Press máquina (pesado)","3x10"],["Aperturas con polea","3x12"],["Elevación lateral","3x10-12"],["Tríceps con cuerda","3x12"]]},
 2:{n:"Martes",s:"M",t:"Pull A",f:"Espalda, bíceps · ≈75-80 min",c:"green",st:"Dorsal en poste, bíceps en pared, antebrazo, trapecio/cuello (30 s/lado), postura del niño 45 s",ex:[["Polea al pecho","4x10"],["Remo en polea baja","3x12"],["Remo con mancuerna","3x10 c/u"],["Polea pecho estrecha","3x10"],["Face pull en polea","3x15"],["Curl con barra Z","3x10"],["Curl concentrado","3x12 c/u"]]},
 3:{n:"Miércoles",s:"X",t:"Piernas A",f:"Cuádriceps · ≈75-80 min",c:"orange",st:"Cuádriceps, isquios sentado, gemelo en pared, flexor de cadera (30 s/lado), mariposa 45 s",ex:[["Press de piernas","4x10-12"],["Sentadillas (mancuernas)","3x10"],["Extensión de piernas","3x12-15"],["Curl femoral de pie","3x12"],["Gemelos sentado","3x15"],["Abductor","3x15"],["Curl femoral tumbado","3x12"]]},
 4:{n:"Jueves",s:"J",t:"Torso",f:"Hombro, pecho, espalda, brazos · ≈85-90 min",c:"purple",st:"Pecho en puerta, hombro cruzado, dorsal en poste, bíceps en pared (30 s/lado), postura del niño 45 s",ex:[["Press militar (mancuernas)","4x10"],["Dominadas asistidas","4x10"],["Press máquina ligero y lento","3x12-15"],["Remo con barra","3x10"],["Aperturas polea alta","3x12-15"],["Elevación lateral 12-15","3x12-15"],["Extensión trasnuca","3x12"],["Curl martillo alterno","3x12"]]},
 5:{n:"Viernes",s:"V",t:"Piernas B",f:"Glúteos, isquios, core · ≈75-80 min",c:"orange",st:"Isquios, glúteo figura 4, cuádriceps, gemelo (30 s/lado), postura del niño 45 s",ex:[["Peso muerto rumano","4x10"],["Gemelos de pie","3x15"],["Zancadas (mancuernas)","3x10 c/u"],["Curl femoral sentado","3x12"],["Press de piernas 12-15","3x12-15"],["Crunch en máquina","3x15"],["Elevaciones de piernas","3x12-15"]]}
+};const WB={
+1:{n:"Lunes",s:"L",t:"Push B",f:"Pecho superior, hombro, tríceps · ≈75-80 min",c:"blue",st:"Pecho en puerta, hombro cruzado, tríceps nuca, cuello lateral (30 s/lado), postura del niño 45 s",ex:[["Press inclinado (mancuernas)","4x10"],["Aperturas inclinado (mancuernas)","3x12"],["Press militar (mancuernas)","3x10"],["Aperturas en máquina","3x12-15"],["Fondos en máquina","3x10-12"],["Elevaciones frontales alternas","3x12"],["Elevación lateral","3x12-15"]]},
+2:{n:"Martes",s:"M",t:"Pull B",f:"Espalda, trapecio, bíceps · ≈75-80 min",c:"green",st:"Dorsal en poste, bíceps en pared, antebrazo, trapecio/cuello (30 s/lado), postura del niño 45 s",ex:[["Remo con barra a dos manos","4x10"],["Polea al pecho","3x10-12"],["Remo en polea baja","3x12"],["Encogimientos (mancuernas)","3x12-15"],["Face pull en polea","3x15"],["Curl martillo banco inclinado","3x12"],["Curl con cuerda","3x12"]]},
+3:{n:"Miércoles",s:"X",t:"Piernas C",f:"Cuádriceps, aductores · ≈75-80 min",c:"orange",st:"Cuádriceps, isquios sentado, gemelo en pared, flexor de cadera (30 s/lado), mariposa 45 s",ex:[["Sentadillas (mancuernas)","4x10"],["Zancadas (mancuernas)","3x10 c/u"],["Extensión de piernas","3x12-15"],["Curl femoral sentado","3x12"],["Aductores en máquina","3x15"],["Abductor","3x15"],["Gemelos sentado","3x15"]]},
+4:{n:"Jueves",s:"J",t:"Torso B",f:"Pecho, espalda, brazos, antebrazo · ≈85-90 min",c:"purple",st:"Pecho en puerta, hombro cruzado, dorsal en poste, bíceps en pared (30 s/lado), postura del niño 45 s",ex:[["Press de banca","4x8-10"],["Dominadas asistidas","4x10"],["Aperturas polea alta","3x12-15"],["Remo con mancuerna","3x10 c/u"],["Press máquina ligero y lento","3x12-15"],["Extensión trasnuca","3x12"],["Curl supino con barra (antebrazo)","3x15"],["Curl prono con barra (antebrazo)","3x15"]]},
+5:{n:"Viernes",s:"V",t:"Piernas D",f:"Isquios, glúteos, core · ≈75-80 min",c:"orange",st:"Isquios, glúteo figura 4, cuádriceps, gemelo (30 s/lado), postura del niño 45 s",ex:[["Peso muerto rumano","4x10"],["Press de piernas 12-15","3x12-15"],["Curl femoral de pie","3x12"],["Curl femoral tumbado","3x12"],["Gemelos de pie","3x15"],["Crunch en máquina","3x15"],["Elevaciones de piernas","3x12-15"]]}
 };
+const WEEKS={A:WA,B:WB};let DAYS=WA,VAR="A";
+
 const KEY="rutina_gym_v1";
 let S={log:{}};
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)||S;if(!S.log)S.log={}}catch(e){}
-function norm(){if(!S.log)S.log={};if(!S.restSec)S.restSec=90;if(!S.plan)S.plan={};if(!S.act)S.act=null}
+function norm(){if(!S.log)S.log={};if(!S.wk)S.wk="auto";if(!S.restSec)S.restSec=90;if(!S.plan)S.plan={};if(!S.act)S.act=null}
 norm();
 const hot=window.claude&&window.claude.hot;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -125,6 +134,9 @@ const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const now=new Date(),todayKey=dkey(now),wd=now.getDay();
 const weekend=wd===0||wd===6;
 let sel=weekend?1:wd;
+function setVar(){const m=dateFor(1).split("-"),w=Math.round((Date.UTC(+m[0],+m[1]-1,+m[2])-Date.UTC(2026,11,28))/604800000);
+VAR=S.wk==="A"||S.wk==="B"?S.wk:(((w%2)+2)%2===0?"A":"B");DAYS=WEEKS[VAR]}
+const keyFor=d=>dateFor(d)+(VAR==="B"?"B":"");
 const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const fmt=ms=>{const t=Math.max(0,Math.round(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?h+":"+pad(m)+":"+pad(s):m+":"+pad(s)};
 const fmtc=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+":"+pad(t%60)};
@@ -201,6 +213,9 @@ row.append(m,mk("div","dur",fmtc(planMin(it)*60000)),p,b);w.appendChild(row);
 const lt=lastT(it.name,key);if(lt&&lt.e){const i=mk("div","ti","La última vez: "+fmt(lt.e-lt.s));w.appendChild(i)}}
 return w}
 
+function drawWeek(){document.getElementById("wkl").textContent="Semana "+VAR+(S.wk==="auto"?" · alterna sola":" · fija");
+const c=document.getElementById("wkchips");c.innerHTML="";
+[["auto","Auto"],["A","A"],["B","B"]].forEach(p=>{const b=mk("button",S.wk===p[0]?"on":"",p[1]);b.onclick=()=>{S.wk=p[0];save();snap();draw()};c.appendChild(b)})}
 function drawChips(){const c=document.getElementById("rchips");c.innerHTML="";c.appendChild(mk("span",null,"Descanso"));
 [60,90,120].forEach(v=>{const b=mk("button",S.restSec===v?"on":"",v+" s");b.onclick=()=>setRest(v);c.appendChild(b)});
 if(![60,90,120].includes(S.restSec))c.appendChild(mk("button","on",S.restSec+" s"))}
@@ -252,7 +267,7 @@ const dk=document.getElementById("dock");if(dk)dk.classList.toggle("over",a.kind
 document.querySelectorAll(".cdn").forEach(e=>{e.textContent=fmtc(left)})}
 
 function draw(){
-const D=DAYS[sel],key=dateFor(sel),r=rec(key),list=items(sel);curList=list;curKey=key;
+setVar();const D=DAYS[sel],key=keyFor(sel),r=rec(key),list=items(sel);curList=list;curKey=key;
 document.body.className=D.c;
 const tabs=document.getElementById("tabs");tabs.innerHTML="";
 for(let d=1;d<=5;d++){const b=document.createElement("button");b.textContent=DAYS[d].s;b.setAttribute("aria-label",DAYS[d].n);b.className=(d===sel?"on ":"")+(d===wd?"today":"");b.onclick=()=>{sel=d;draw()};tabs.appendChild(b)}
@@ -287,11 +302,11 @@ L.appendChild(el)});
 const n=list.filter(it=>r.d[it.k]).length;
 document.getElementById("fill").style.width=Math.round(100*n/list.length)+"%";
 document.getElementById("cnt").textContent=n===list.length?"Sesión completa":(list.length-n)+" por hacer de "+list.length;
-drawChips();drawSum(r,list);drawDock();updSess();wake(!!S.act)}
+drawWeek();drawChips();drawSum(r,list);drawDock();updSess();wake(!!S.act)}
 function snap(){if(hot&&hot.snapshot)hot.snapshot(()=>S)}
-document.getElementById("reset").onclick=()=>{const k=dateFor(sel);const r0=S.log[k];if(r0){r0.d={};r0.t={};delete r0.t0;delete r0.t1}if(S.act&&S.act.key===k)S.act=null;save();snap();draw();say("Ticks y tiempos del día reiniciados (los kilos se mantienen).")};
+document.getElementById("reset").onclick=()=>{const k=keyFor(sel);const r0=S.log[k];if(r0){r0.d={};r0.t={};delete r0.t0;delete r0.t1}if(S.act&&S.act.key===k)S.act=null;save();snap();draw();say("Ticks y tiempos del día reiniciados (los kilos se mantienen).")};
 document.getElementById("copy").onclick=async()=>{
-const D=DAYS[sel],key=dateFor(sel),r=rec(key),list=items(sel);let t=D.n+" · "+D.t+" ("+key+")\n";
+const D=DAYS[sel],key=keyFor(sel),r=rec(key),list=items(sel);let t=D.n+" · "+D.t+" (Semana "+VAR+", "+dateFor(sel)+")\n";
 if(r.t0){const st=stats(list,r);t+="Sesión: "+hm(r.t0)+" a "+hm(r.t1)+" · "+fmtMin(r.t1-r.t0)+(allDone(list,r)?" · "+verdict(r.t1-r.t0):"")+"\n";
 t+="Calentamiento "+f0(st.wu)+" · Fuerza "+f0(st.fz)+" · Elíptica final "+f0(st.ca)+" · Estiramientos "+f0(st.st)+"\n";
 if(st.g.length)t+="Entre series (media): "+fmt(avg(st.g))+"\n"}
@@ -305,8 +320,8 @@ const a=S.act;if(a){if(a.kind==="cd"&&a.end<=Date.now())finishCd(false);else if(
 draw()}
 const IMG={1:"lunes",2:"martes",3:"miercoles",4:"jueves",5:"viernes"};
 function showImg(src,t){document.getElementById("ovi").src=src;document.getElementById("ovt").textContent=t;document.getElementById("ov").style.display="flex"}
-document.getElementById("card").onclick=()=>showImg("img/"+IMG[sel]+".jpg","Tarjeta · "+DAYS[sel].n+" · "+DAYS[sel].t);
-document.getElementById("sheet").onclick=()=>showImg("img/hoja.jpg","Hoja completa de la semana");
+document.getElementById("card").onclick=()=>showImg("img/"+(VAR==="B"?"B-":"")+IMG[sel]+".jpg","Tarjeta · "+DAYS[sel].n+" · "+DAYS[sel].t);
+document.getElementById("sheet").onclick=()=>showImg(VAR==="B"?"img/hoja-B.jpg":"img/hoja.jpg","Hoja completa · Semana "+VAR);
 document.getElementById("ovx").onclick=()=>{document.getElementById("ov").style.display="none"};
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(S.act)wake(true);tick()}});
